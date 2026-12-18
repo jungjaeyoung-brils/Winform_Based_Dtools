@@ -214,10 +214,10 @@
             // tabTcpServer
             // 
             tabTcpServer.Controls.Add(grpTcpServer);
-            tabTcpServer.Location = new Point(4, 24);
+            tabTcpServer.Location = new Point(4, 26);
             tabTcpServer.Name = "tabTcpServer";
             tabTcpServer.Padding = new Padding(8);
-            tabTcpServer.Size = new Size(960, 132);
+            tabTcpServer.Size = new Size(960, 130);
             tabTcpServer.TabIndex = 1;
             tabTcpServer.Text = "TCP Server";
             tabTcpServer.UseVisualStyleBackColor = true;
@@ -234,7 +234,7 @@
             grpTcpServer.Dock = DockStyle.Fill;
             grpTcpServer.Location = new Point(8, 8);
             grpTcpServer.Name = "grpTcpServer";
-            grpTcpServer.Size = new Size(944, 116);
+            grpTcpServer.Size = new Size(944, 114);
             grpTcpServer.TabIndex = 0;
             grpTcpServer.TabStop = false;
             grpTcpServer.Text = "TCP Server Settings";

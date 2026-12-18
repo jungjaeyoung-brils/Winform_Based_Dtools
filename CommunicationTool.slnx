@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="CommunicationTool.csproj" />
+  <Project Path="Dev_Tcp/Dev_Tcp.csproj" Id="bca75e94-68fd-4f39-b69b-7c576578b92a" />
 </Solution>

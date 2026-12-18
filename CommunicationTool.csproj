@@ -6,6 +6,12 @@
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
+
+	<DefaultItemExcludes>$(DefaultItemExcludes);Dev_Tcp/**</DefaultItemExcludes>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="Dev_Tcp\Dev_Tcp.csproj" />
+  </ItemGroup>
 
 </Project>
