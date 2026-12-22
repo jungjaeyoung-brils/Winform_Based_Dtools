@@ -1,16 +1,13 @@
+using CommunicationTool.Communication;
 using System.Net;
-using System.Net.Sockets;
 using System.Text;
-using Dev_Tcp;
 
 namespace CommunicationTool
 {
     public partial class MainForm : Form
     {
+        private readonly CommunicationSession _session = new();
 
-        private TcpServerTransport? _serverTransport;
-        private NetworkStream? _networkStream;
-        private TcpClientTransport? _clientTransport;
 
         private long _txBytes = 0;
         private long _rxBytes = 0;
@@ -20,10 +17,19 @@ namespace CommunicationTool
         {
             InitializeComponent();
 
+            // 공통 데이터 수신
+            _session.DataReceived += OnDataReceived;
+
+            // Client 이벤트
+            _session.Disconnected += OnClientDisconnected;
+            _session.ErrorOccurred += OnClientErrorOccurred;
+
+            //Server 이벤트
+            _session.ServerClientConnected += OnServerClientConnected;
+            _session.ServerClientDisconnected += OnServerClientDisconnected;
+            _session.ServerErrorOccurred += OnServerErrorOccurred;
         }
 
-
-        
 
         private void btnClearLog_Click(object sender, EventArgs e)
         {
@@ -47,7 +53,7 @@ namespace CommunicationTool
 
         private async void btnTcpConnect_Click(object sender, EventArgs e)
         {
-            if (_clientTransport != null || _serverTransport!= null)
+            if (_session.IsActive)
                 return;
 
             string ip = txtTcpIp.Text.Trim();
@@ -62,18 +68,15 @@ namespace CommunicationTool
             btnTcpConnect.Enabled = false;
             btnServerListen.Enabled = false;
 
-            var transport = new TcpClientTransport();
-            _clientTransport = transport;
+            
 
             try
             {
-                
-                NetworkStream stream = await transport.ConnectAsync(ip, port);
 
-                if (!ReferenceEquals(_clientTransport, transport))
+                bool connected = await _session.ConnectAsync(ip, port);
+
+                if (!connected)
                     return;
-
-                _networkStream = stream;
 
 
                 lblTcpStatus.Text = "Connected";
@@ -97,20 +100,19 @@ namespace CommunicationTool
                 rtbLog.SelectionColor = rtbLog.ForeColor;
                 rtbLog.ScrollToCaret();
 
-                _ = StartClientReceiveAsync(_clientTransport);
+                _ = _session.StartClientReceiveAsync();
             }
             catch (Exception ex)
             {
-                if (!ReferenceEquals(_clientTransport, transport))
-                    return;
 
-                _clientTransport = null;
-                _networkStream = null;
 
-                transport.Disconnect();
+      
+
+                _session.DisconnectClient();
 
                 btnSend.Enabled = false;
-                btnTcpConnect?.Enabled = true;
+                btnTcpConnect.Enabled = true;
+                btnTcpDisconnect.Enabled= false;
                 btnServerListen.Enabled = true;
 
                 rtbLog.SelectionStart = rtbLog.TextLength;
@@ -133,36 +135,14 @@ namespace CommunicationTool
         private void DisconnectTcp()
         {
 
-            _networkStream = null;
+            _session.DisconnectClient();
+            UpdateClientDisconnectedUI();
 
-            _clientTransport?.Disconnect();
-            _clientTransport = null;
-
-            lblTcpStatus.Text = "Disconnected";
-            lblTcpStatus.ForeColor = Color.Red;
-
-            tslStatus.Text = "Status: Disconnected";
-            tslStatus.ForeColor = Color.Red;
-
-            btnTcpConnect.Enabled = true;
-            btnSend.Enabled = false;
-            btnTcpDisconnect.Enabled = false;
-            btnServerListen.Enabled = true;
-
-            rtbLog.SelectionStart = rtbLog.TextLength;
-            rtbLog.SelectionLength = 0;
-            rtbLog.SelectionColor = Color.Gray;
-
-            rtbLog.AppendText($"[{DateTime.Now:HH:mm:ss.fff}] [SYS] Disconnected\r\n");
-
-            rtbLog.SelectionColor = rtbLog.ForeColor;
-            rtbLog.ScrollToCaret();
         }
 
         private async void btnSend_Click(object sender, EventArgs e)
         {
-            NetworkStream? stream = _networkStream;
-            if (stream == null)
+            if (!_session.IsConnected)
                 return;
 
             string message = txtSend.Text;
@@ -171,6 +151,8 @@ namespace CommunicationTool
                 return;
 
             btnSend.Enabled = false;
+
+            bool updateButton = true;
 
             try
             {
@@ -191,32 +173,23 @@ namespace CommunicationTool
                 if (data.Length == 0)
                     return;
 
-                //Transport 객체를 통해 데이터 송신
-                if (_clientTransport != null)
-                {
-                    await _clientTransport.SendAsync(data);
-                }
-                else if (_serverTransport != null)
-                {
-                    await _serverTransport.SendAsync(data);
-                }
-                else
-                {
-                    return;
-                }
+                // 데이터 송신
+                bool sent = await _session.SendAsync(data);
                   
 
-                if (!ReferenceEquals(_networkStream, stream))
+                if (!sent)
+                {
+                    updateButton = false;
                     return;
+                }
 
-                //송신 바이트 누적
+                // TX 바이트 누적
                 _txBytes += data.Length;
                 UpdateByteCount();
 
-                ///기존 로그 변경하지 않고 새로운 로그 색상을 적용하기 위해 커서 위치 변경 코드
+                // 로그 출력
                 rtbLog.SelectionStart = rtbLog.TextLength;
                 rtbLog.SelectionLength = 0;
-                
                 rtbLog.SelectionColor = Color.Blue;
 
                 rtbLog.AppendText($"[{DateTime.Now:HH:mm:ss.fff}] [TX] {message}\r\n");
@@ -231,34 +204,29 @@ namespace CommunicationTool
             }
             catch (Exception ex)
             {
-                if(ReferenceEquals(_networkStream, stream))
-                {
+                rtbLog.SelectionStart = rtbLog.TextLength;
+                rtbLog.SelectionLength = 0;
+                rtbLog.SelectionColor = Color.Red;
 
-                    rtbLog.SelectionStart = rtbLog.TextLength;
-                    rtbLog.SelectionLength = 0;
-                    rtbLog.SelectionColor = Color.Red;
+                rtbLog.AppendText($"[{DateTime.Now:HH:mm:ss.fff}] [ERR] {ex.Message}\r\n");
 
-                    rtbLog.AppendText($"[{DateTime.Now:HH:mm:ss.fff}] [ERR] {ex.Message}\r\n");
+                rtbLog.SelectionColor = rtbLog.ForeColor;
+                rtbLog.ScrollToCaret();
 
-                    rtbLog.SelectionColor = rtbLog.ForeColor;
-                    rtbLog.ScrollToCaret();
-                }
-                
             }
             finally
             {
-                if(ReferenceEquals(_networkStream, stream))
+                if(updateButton)
                 {
-                    btnSend.Enabled = true;
-
+                    btnSend.Enabled = _session.IsConnected;
                 }
                 
             }
         }
 
-        private void btnServerListen_Click(object sender, EventArgs e)
+        private async void btnServerListen_Click(object sender, EventArgs e)
         {
-            if (_clientTransport != null || _serverTransport != null)
+            if (_session.IsActive)
                 return;
 
             if (!IPAddress.TryParse(txtServerIp.Text, out IPAddress? ip))
@@ -274,12 +242,9 @@ namespace CommunicationTool
                 return;
             }
 
-            var transport = new TcpServerTransport();
-            _serverTransport = transport;
-
             try
             {
-                transport.Start(ip, port);
+                _session.StartServer(ip, port);
 
                 lblServerStatus.Text = "Listening";
                 lblServerStatus.ForeColor = Color.Orange;
@@ -301,12 +266,11 @@ namespace CommunicationTool
                 rtbLog.SelectionColor = rtbLog.ForeColor;
                 rtbLog.ScrollToCaret();
 
-                _ = AcceptClientAsync(transport);
+                await _session.RunServerAsync();
             }
             catch (Exception ex)
             {
-                _serverTransport = null;
-                transport.Stop();
+                _session.StopServer();
 
                 btnServerListen.Enabled = true;
                 btnServerStop.Enabled = false;
@@ -330,59 +294,6 @@ namespace CommunicationTool
             }
         }
 
-        private async Task AcceptClientAsync(TcpServerTransport transport)
-        {
-            try
-            {
-                NetworkStream stream =
-                    await transport.AcceptClientAsync();
-
-                if (!ReferenceEquals(_serverTransport, transport))
-                {
-                    return;
-                }
-
-
-                _networkStream = stream;
-
-                lblServerStatus.Text = "Connected";
-                lblServerStatus.ForeColor = Color.Green;
-
-                tslStatus.Text = "Status: Connected";
-                tslStatus.ForeColor = Color.Green;
-
-                btnSend.Enabled = true;
-
-                rtbLog.SelectionStart = rtbLog.TextLength;
-                rtbLog.SelectionLength = 0;
-                rtbLog.SelectionColor = Color.Gray;
-
-                rtbLog.AppendText($"[{DateTime.Now:HH:mm:ss.fff}] [SYS] Client Connected: " +
-                    $"{transport.RemoteEndPoint}\r\n");
-
-                rtbLog.SelectionColor = rtbLog.ForeColor;
-                rtbLog.ScrollToCaret();
-                _ = StartServerReceiveAsync(transport, stream);
-
-            }
-            catch (Exception ex)
-            {
-                if (ReferenceEquals(_serverTransport, transport))
-                {
-                    rtbLog.SelectionStart = rtbLog.TextLength;
-                    rtbLog.SelectionLength = 0;
-                    rtbLog.SelectionColor = Color.Red;
-
-                    rtbLog.AppendText($"[{DateTime.Now:HH:mm:ss.fff}] [ERR] {ex.Message}\r\n");
-
-                    rtbLog.SelectionColor = rtbLog.ForeColor;
-                    rtbLog.ScrollToCaret();
-
-                    StopTcpServer();
-                }
-            }
-
-        }
 
         private void btnServerStop_Click(object sender, EventArgs e)
         {
@@ -392,12 +303,10 @@ namespace CommunicationTool
 
         private void StopTcpServer()
         {
-            TcpServerTransport? transport = _serverTransport;
+            
+ 
 
-            _serverTransport = null;
-            _networkStream = null;
-
-            transport?.Stop();
+            _session.StopServer();
 
             lblServerStatus.Text = "Stopped";
             lblServerStatus.ForeColor = Color.Red;
@@ -456,51 +365,31 @@ namespace CommunicationTool
         }
 
 
-        private void DisconnectServerClient()
-        {
-            _networkStream = null;
-
-            _serverTransport?.DisconnectClient();
-
-            lblServerStatus.Text = "Listening";
-            lblServerStatus.ForeColor = Color.Orange;
-
-            tslStatus.Text = "Status: Listening";
-            tslStatus.ForeColor = Color.Orange;
-
-            btnSend.Enabled = false;
-            btnServerListen.Enabled = false;
-            btnServerStop.Enabled = true;
-            btnTcpConnect.Enabled = false;
-            btnTcpDisconnect.Enabled = false;
-
-            rtbLog.SelectionStart = rtbLog.TextLength;
-            rtbLog.SelectionLength = 0;
-            rtbLog.SelectionColor = Color.Gray;
-
-            rtbLog.AppendText($"[{DateTime.Now:HH:mm:ss.fff}] [SYS] Waiting for a new client...\r\n");
-
-            rtbLog.SelectionColor = rtbLog.ForeColor;
-            rtbLog.ScrollToCaret();
-            if (_serverTransport != null)
-            {
-                _ = AcceptClientAsync(_serverTransport);
-            }
-
-        }
+        
 
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
         {
-            TcpClientTransport? client = _clientTransport;
-            TcpServerTransport? server = _serverTransport;
+
+            // 프로그램 종료시 이벤트 구독 해제
+
+            // 공통 이벤트 구독 해제
+            _session.DataReceived -= OnDataReceived;
+
+            // Client 이벤트 구독 해제
+            _session.Disconnected -= OnClientDisconnected;
+            _session.ErrorOccurred -= OnClientErrorOccurred;
+
+            // Server 이벤트 구독 해제
+            _session.ServerClientConnected -= OnServerClientConnected;
+            _session.ServerClientDisconnected -= OnServerClientDisconnected;
+            _session.ServerErrorOccurred -= OnServerErrorOccurred;
 
 
-            _clientTransport = null;
-            _serverTransport = null;
-            _networkStream = null;
 
-            client?.Disconnect();
-            server?.Stop();
+            // 통신 자원 정리
+            _session.DisconnectClient();
+            _session.StopServer();
+
         }
 
         private void OnDataReceived(byte[] data)
@@ -540,7 +429,7 @@ namespace CommunicationTool
             rtbLog.SelectionColor = rtbLog.ForeColor;
             rtbLog.ScrollToCaret();
 
-            DisconnectTcp();
+            UpdateClientDisconnectedUI();
         }
 
         //네트워크 오류 발생 시 오류 로그 출력 및 연결 정리
@@ -554,38 +443,46 @@ namespace CommunicationTool
             rtbLog.SelectionColor = rtbLog.ForeColor;
             rtbLog.ScrollToCaret();
 
-            DisconnectTcp();
+            UpdateClientDisconnectedUI();
         }
 
-        private async Task StartClientReceiveAsync(TcpClientTransport transport)
+        private void OnServerClientConnected(EndPoint? remoteEndPoint)
         {
-            //이벤트 구독
-            transport.DataReceived += OnDataReceived;
-            transport.Disconnected += OnClientDisconnected;
-            transport.ErrorOccurred += OnClientErrorOccurred;
 
-            try
-            {
-                await transport.ReceiveLoopAsync();
-            }
-            catch (Exception ex)
-            {
-                if(ReferenceEquals(_clientTransport, transport))
-                {
-                    OnClientErrorOccurred(ex);
-                }
-            }
-            finally
-            {
-                //이벤트 구독 해제
-                transport.DataReceived -= OnDataReceived;
-                transport.Disconnected -= OnClientDisconnected;
-                transport.ErrorOccurred -= OnClientErrorOccurred;
-            }
+            lblServerStatus.Text = "Connected";
+            lblServerStatus.ForeColor = Color.Green;
+
+            tslStatus.Text = "Status: Connected";
+            tslStatus.ForeColor = Color.Green;
+
+            btnSend.Enabled = true;
+
+            rtbLog.SelectionStart = rtbLog.TextLength;
+            rtbLog.SelectionLength = 0;
+            rtbLog.SelectionColor = Color.Gray;
+
+            rtbLog.AppendText($"[{DateTime.Now:HH:mm:ss.fff}] [SYS] Client Connected: " +
+                $"{remoteEndPoint}\r\n");
+
+            rtbLog.SelectionColor = rtbLog.ForeColor;
+            rtbLog.ScrollToCaret();
+
+
         }
 
         private void OnServerClientDisconnected()
         {
+
+            lblServerStatus.Text = "Listening";
+            lblServerStatus.ForeColor = Color.Orange;
+
+            tslStatus.Text = "Status: Listening";
+            tslStatus.ForeColor = Color.Orange;
+
+            btnSend.Enabled = false;
+
+            rtbLog.SelectionStart = rtbLog.TextLength;
+            rtbLog.SelectionLength = 0;
             rtbLog.SelectionColor = Color.Blue;
 
             rtbLog.AppendText(
@@ -606,38 +503,29 @@ namespace CommunicationTool
             rtbLog.ScrollToCaret();
         }
 
-        private async Task StartServerReceiveAsync(
-            TcpServerTransport transport, NetworkStream stream)
+
+        private void UpdateClientDisconnectedUI()
         {
-            //이벤트 구독
-            transport.DataReceived += OnDataReceived;
-            transport.ClientDisconnected += OnServerClientDisconnected;
-            transport.ErrorOccurred += OnServerErrorOccurred;
 
-            try
-            {
-                await transport.ReceiveLoopAsync();
-            }catch(Exception ex)
-            {
-                if(ReferenceEquals(_serverTransport,transport) && ReferenceEquals(_networkStream, stream))
-                {
-                    OnServerErrorOccurred(ex);
-                }
-            }
-            finally
-            {
-                //이벤트 구독 해제
-                transport.DataReceived -= OnDataReceived;
-                transport.ClientDisconnected -= OnServerClientDisconnected;
-                transport.ErrorOccurred -= OnServerErrorOccurred;
+            lblTcpStatus.Text = "Disconnected";
+            lblTcpStatus.ForeColor = Color.Red;
 
-                // 현재 연결의 경우에만 정리
-                if(ReferenceEquals(_serverTransport,transport) 
-                    && ReferenceEquals(_networkStream, stream))
-                {
-                    DisconnectServerClient();
-                }
-            }
+            tslStatus.Text = "Status: Disconnected";
+            tslStatus.ForeColor = Color.Red;
+
+            btnTcpConnect.Enabled = true;
+            btnSend.Enabled = false;
+            btnTcpDisconnect.Enabled = false;
+            btnServerListen.Enabled = true;
+
+            rtbLog.SelectionStart = rtbLog.TextLength;
+            rtbLog.SelectionLength = 0;
+            rtbLog.SelectionColor = Color.Gray;
+
+            rtbLog.AppendText($"[{DateTime.Now:HH:mm:ss.fff}] [SYS] Disconnected\r\n");
+
+            rtbLog.SelectionColor = rtbLog.ForeColor;
+            rtbLog.ScrollToCaret();
         }
     }
 }
