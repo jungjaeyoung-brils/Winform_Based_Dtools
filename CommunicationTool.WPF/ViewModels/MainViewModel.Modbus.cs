@@ -97,7 +97,18 @@ public partial class MainViewModel
         Log("MB TX", info + (fc <= 4 ? $" Qty={qty}" : $" Value={value}"));
         try
         {
-            string result = await _modbus.ExecuteAsync(fc, unit, address, (ushort)qty, (ushort)value);
+            string result;
+            try
+            {
+                result = await _modbus.ExecuteAsync(fc, unit, address, (ushort)qty, (ushort)value);
+            }
+            finally
+            {
+                // await 이후 WPF UI 스레드에서 로그 목록을 변경한다.
+                if (!_closed)
+                    foreach (var frame in _modbus.Frames)
+                        Log(frame.Tag, frame.Hex);
+            }
             if (_closed) return;
             Log("MB RX", $"{info} → {result}");
             SetMb(false, "Connected", "Normal");
