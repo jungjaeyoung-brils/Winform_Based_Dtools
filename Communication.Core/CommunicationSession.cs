@@ -5,13 +5,16 @@ using System.Net.Sockets;
 using System.Text;
 using System.Net;
 
-namespace CommunicationTool.Communication
+namespace Communication.Core
 {
     public class CommunicationSession
     {
         // 통신 객체
         private TcpClientTransport? _clientTransport;
         private TcpServerTransport? _serverTransport;
+
+        public CommunicationState State { get; private set; }
+            = CommunicationState.Disconnected;
 
         // 현재 연결 스트림
         private NetworkStream? _networkStream;
@@ -31,7 +34,6 @@ namespace CommunicationTool.Communication
         public event Action<byte[]>? DataReceived;
         
         // Client 이벤트
-        public event Action? Connected;
         public event Action? Disconnected;
         public event Action<Exception>? ErrorOccurred;
 
@@ -39,6 +41,14 @@ namespace CommunicationTool.Communication
         public event Action<EndPoint?>? ServerClientConnected;
         public event Action? ServerClientDisconnected;
         public event Action<Exception>? ServerErrorOccurred;
+
+
+        private void ChangeState(CommunicationState newState)
+        {
+            if (State == newState)
+                return;
+            State = newState;
+        }
 
         public async Task<bool> ConnectAsync(string ip, int port)
         {

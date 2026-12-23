@@ -1,4 +1,4 @@
-using CommunicationTool.Communication;
+using Communication.Core;
 using System.Net;
 using System.Text;
 

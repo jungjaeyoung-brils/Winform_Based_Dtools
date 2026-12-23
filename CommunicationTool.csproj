@@ -7,11 +7,11 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
 
-	<DefaultItemExcludes>$(DefaultItemExcludes);Dev_Tcp/**</DefaultItemExcludes>
+	<DefaultItemExcludes>$(DefaultItemExcludes);Dev_Tcp/**;Communication.Core/**;CommunicationTool.WPF/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="Dev_Tcp\Dev_Tcp.csproj" />
+	<ProjectReference Include="Communication.Core\Communication.Core.csproj" />
   </ItemGroup>
 
 </Project>
