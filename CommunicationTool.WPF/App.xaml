@@ -1,0 +1,14 @@
+<Application x:Class="CommunicationTool.WPF.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <!-- Merged here (not only at run time) so the Visual Studio designer shows the BRS look too. Tokens first, then the theme. -->
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/BRS.UI.Controls;component/Themes/Tokens/Light.xaml" />
+                <ResourceDictionary Source="pack://application:,,,/BRS.UI.Controls;component/Themes/BrsTheme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="Communication.Core/Communication.Core.csproj" Id="d060b101-d433-49f3-b8eb-df8007d36bf4" />
   <Project Path="CommunicationTool.csproj" />
+  <Project Path="CommunicationTool.WPF/CommunicationTool.WPF.csproj" Id="f3ee14bc-bca1-4378-8c20-42dba8215b0e" />
   <Project Path="Dev_Tcp/Dev_Tcp.csproj" Id="bca75e94-68fd-4f39-b69b-7c576578b92a" />
 </Solution>

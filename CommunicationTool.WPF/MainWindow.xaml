@@ -1,0 +1,156 @@
+<Window x:Class="CommunicationTool.WPF.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:brs="urn:brs-ui-controls"
+        Title="Communication Tool" Width="1100" Height="780"
+        MinWidth="980" MinHeight="700" WindowStartupLocation="CenterScreen"
+        FontFamily="Malgun Gothic" FontSize="14" UseLayoutRounding="True">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <TextBlock Text="Communication Tool" FontWeight="Bold" FontSize="24" Margin="0,0,0,14"/>
+        <TabControl Grid.Row="1" Margin="0,0,0,12">
+            <TabItem Header="TCP">
+                <StackPanel Margin="12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <GroupBox Grid.Column="0" Header="TCP Client" Margin="0,0,6,0" Padding="12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="100"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="IP Address" VerticalAlignment="Center"/>
+                                <brs:BrilsTextBox Grid.Column="1" x:Name="txtTcpIp" MinHeight="36" Text="{Binding TcpIp, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanStart}"/>
+                                <TextBlock Grid.Row="1" Text="Port" VerticalAlignment="Center"/>
+                                <brs:BrilsNumberBox Grid.Row="1" Grid.Column="1" x:Name="txtTcpPort" Margin="0,8,0,0"
+                                                    Minimum="1" Maximum="65535" Step="1" DecimalPlaces="0" MinHeight="36" Value="{Binding TcpPort, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanStart}"/>
+                                <WrapPanel Grid.Row="2" Grid.ColumnSpan="2" Margin="0,12,0,0">
+                                    <brs:BrilsButton x:Name="btnTcpConnect" Content="Connect" Width="106" MinHeight="36" Command="{Binding ConnectCommand}" IsEnabled="{Binding CanStart}"/>
+                                    <brs:BrilsButton x:Name="btnTcpDisconnect" Content="Disconnect" Width="112" MinHeight="36" Margin="8,0,10,0" Command="{Binding DisconnectCommand}" IsEnabled="{Binding CanDisconnect}"/>
+                                    <StackPanel Orientation="Horizontal" Height="36">
+                                        <brs:StateIndicator x:Name="ledTcp" Kind="Lamp" IsBlinking="False" Width="24" Height="24" State="{Binding ClientLamp, Mode=OneWay}"/>
+                                        <TextBlock x:Name="lblTcpStatus" VerticalAlignment="Center" Margin="6,0,0,0" Text="{Binding ClientStatus}"/>
+                                    </StackPanel>
+                                </WrapPanel>
+                            </Grid>
+                        </GroupBox>
+                        <GroupBox Grid.Column="1" Header="TCP Server" Margin="6,0,0,0" Padding="12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="100"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="IP Address" VerticalAlignment="Center"/>
+                                <brs:BrilsTextBox Grid.Column="1" x:Name="txtServerIp" MinHeight="36" Text="{Binding ServerIp, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanStart}"/>
+                                <TextBlock Grid.Row="1" Text="Port" VerticalAlignment="Center"/>
+                                <brs:BrilsNumberBox Grid.Row="1" Grid.Column="1" x:Name="txtServerPort" Margin="0,8,0,0"
+                                                    Minimum="1" Maximum="65535" Step="1" DecimalPlaces="0" MinHeight="36" Value="{Binding ServerPort, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanStart}"/>
+                                <WrapPanel Grid.Row="2" Grid.ColumnSpan="2" Margin="0,12,0,0">
+                                    <brs:BrilsButton x:Name="btnServerListen" Content="Listen" Width="106" MinHeight="36" Command="{Binding ListenCommand}" IsEnabled="{Binding CanStart}"/>
+                                    <brs:BrilsButton x:Name="btnServerStop" Content="Stop" Width="112" MinHeight="36" Margin="8,0,10,0" Command="{Binding StopCommand}" IsEnabled="{Binding CanStop}"/>
+                                    <StackPanel Orientation="Horizontal" Height="36">
+                                        <brs:StateIndicator x:Name="ledServer" Kind="Lamp" IsBlinking="False" Width="24" Height="24" State="{Binding ServerLamp, Mode=OneWay}"/>
+                                        <TextBlock x:Name="lblServerStatus" VerticalAlignment="Center" Margin="6,0,0,0" Text="{Binding ServerStatus}"/>
+                                    </StackPanel>
+                                </WrapPanel>
+                            </Grid>
+                        </GroupBox>
+                    </Grid>
+                    <GroupBox Header="Send Data" Margin="0,12,0,0" Padding="12">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <brs:BrilsRadioButton x:Name="rdoAscii" Content="ASCII" GroupName="DataFormat" IsChecked="True" Margin="0,0,20,0"/>
+                                <brs:BrilsRadioButton x:Name="rdoHex" Content="HEX" GroupName="DataFormat" Margin="0,0,28,0" IsChecked="{Binding IsHex, Mode=TwoWay}"/>
+                                <brs:BrilsCheckBox x:Name="chkCR" Content="CR" Margin="0,0,18,0" IsChecked="{Binding AppendCr, Mode=TwoWay}"/>
+                                <brs:BrilsCheckBox x:Name="chkLF" Content="LF" IsChecked="{Binding AppendLf, Mode=TwoWay}"/>
+                            </StackPanel>
+                            <DockPanel Margin="0,12,0,0">
+                                <brs:BrilsButton DockPanel.Dock="Right" x:Name="btnSend" Content="Send" Width="112" MinHeight="36" Margin="8,0,0,0" Command="{Binding SendCommand}" IsEnabled="{Binding CanSend}"/>
+                                <brs:BrilsTextBox x:Name="txtSend" MinHeight="36" Text="{Binding SendMessage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                            </DockPanel>
+                        </StackPanel>
+                    </GroupBox>
+                </StackPanel>
+            </TabItem>
+            <TabItem Header="Modbus TCP">
+                <StackPanel Margin="12">
+                    <GroupBox Header="Modbus TCP Connection" Padding="12">
+                        <StackPanel>
+                            <WrapPanel>
+                                <TextBlock Text="IP Address" VerticalAlignment="Center"/>
+                                <brs:BrilsTextBox x:Name="txtModbusIp" Width="176" MinHeight="36" Margin="8,0,20,0" Text="{Binding MbIp, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding MbCanConnect}"/>
+                                <TextBlock Text="Port" VerticalAlignment="Center"/>
+                                <brs:BrilsNumberBox x:Name="txtModbusPort" Minimum="1" Maximum="65535" Step="1" DecimalPlaces="0" Width="120" MinHeight="36" Margin="8,0,20,0" Value="{Binding MbPort, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding MbCanConnect}"/>
+                                <TextBlock Text="Unit ID" VerticalAlignment="Center"/>
+                                <brs:BrilsNumberBox x:Name="txtUnitId" Minimum="0" Maximum="255" Step="1" DecimalPlaces="0" Width="104" MinHeight="36" Margin="8,0,0,0" Value="{Binding MbUnit, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                            </WrapPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <brs:BrilsButton x:Name="btnModbusConnect" Content="Connect" Width="106" MinHeight="36" Command="{Binding MbConnectCommand}" IsEnabled="{Binding MbCanConnect}"/>
+                                <brs:BrilsButton x:Name="btnModbusDisconnect" Content="Disconnect" Width="112" MinHeight="36" Margin="8,0,10,0" Command="{Binding MbDisconnectCommand}" IsEnabled="{Binding MbReady}"/>
+                                <brs:StateIndicator x:Name="ledModbus" Kind="Lamp" IsBlinking="False" Width="24" Height="24" State="{Binding MbLamp}"/>
+                                <TextBlock x:Name="lblModbusStatus" VerticalAlignment="Center" Margin="6,0,0,0" Text="{Binding MbStatus}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </GroupBox>
+                    <GroupBox Header="Modbus Request" Margin="0,12,0,0" Padding="12">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock Text="Function Code" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                <brs:BrilsComboBox x:Name="cmbFunctionCode" MinHeight="36" SelectedIndex="{Binding MbFunctionIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                                    <ComboBoxItem Content="01 - Read Coils"/>
+                                    <ComboBoxItem Content="02 - Read Discrete Inputs"/>
+                                    <ComboBoxItem Content="03 - Read Holding Registers"/>
+                                    <ComboBoxItem Content="04 - Read Input Registers"/>
+                                    <ComboBoxItem Content="05 - Write Single Coil"/>
+                                    <ComboBoxItem Content="06 - Write Single Register"/>
+                                </brs:BrilsComboBox>
+                            </DockPanel>
+                            <WrapPanel Margin="0,12,0,0">
+                                <TextBlock Text="Address" VerticalAlignment="Center"/>
+                                <brs:BrilsNumberBox ToolTip="0-based address" x:Name="txtAddress" Minimum="0" Maximum="65535" Step="1" DecimalPlaces="0" Width="120" MinHeight="36" Margin="8,0,20,0" Value="{Binding MbAddress, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBlock Text="Quantity" VerticalAlignment="Center"/>
+                                <brs:BrilsNumberBox x:Name="txtQuantity" Minimum="1" Maximum="65535" Step="1" DecimalPlaces="0" Width="120" MinHeight="36" Margin="8,0,20,0" Value="{Binding MbQuantity, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding MbRead}"/>
+                                <TextBlock Text="Value" VerticalAlignment="Center"/>
+                                <brs:BrilsNumberBox x:Name="txtValue" Minimum="0" Maximum="65535" Step="1" DecimalPlaces="0" Width="120" MinHeight="36" Margin="8,0,20,0" Value="{Binding MbValue, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding MbWrite}"/>
+                                <brs:BrilsButton x:Name="btnExecute" Content="Execute" Width="112" MinHeight="36" Command="{Binding MbExecuteCommand}" IsEnabled="{Binding MbReady}"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </GroupBox>
+                </StackPanel>
+            </TabItem>
+        </TabControl>
+        <GroupBox Grid.Row="2" Header="Communication Log" Padding="10">
+            <DockPanel>
+                <brs:BrilsButton DockPanel.Dock="Top" x:Name="btnClearLog" Content="Clear Log" Width="112" MinHeight="34" HorizontalAlignment="Right" Margin="0,0,0,8" Command="{Binding ClearLogCommand}"/>
+                <ListBox x:Name="lstLog" FontFamily="Consolas" FontSize="14"
+                         ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto" ItemsSource="{Binding Logs}"/>
+            </DockPanel>
+        </GroupBox>
+        <StatusBar Grid.Row="3" Margin="0,10,0,0">
+            <StatusBarItem><TextBlock x:Name="txtStatus" Text="{Binding StatusText}"/></StatusBarItem>
+            <Separator/>
+            <StatusBarItem><TextBlock x:Name="txtTxBytes" Text="{Binding TxText}"/></StatusBarItem>
+            <Separator/>
+            <StatusBarItem><TextBlock x:Name="txtRxBytes" Text="{Binding RxText}"/></StatusBarItem>
+        </StatusBar>
+    </Grid>
+</Window>
